@@ -1,0 +1,593 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Contas</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-datalabels@2.0.0"></script>
+    <style>
+        /* Custom Font */
+        body {
+            font-family: 'Inter', sans-serif;
+        }
+        /* Custom scrollbar for better aesthetics */
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #f1f5f9;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #94a3b8;
+            border-radius: 10px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #64748b;
+        }
+        /* Style for paid rows in the table */
+        .conta-paga {
+            background-color: #f8fafc; /* slate-50 */
+            color: #94a3b8; /* slate-400 */
+        }
+        .conta-paga .editable-text {
+            text-decoration: line-through;
+        }
+        /* Modal styles */
+        .modal-backdrop {
+            transition: opacity 0.3s ease;
+        }
+        .modal-content {
+            transition: transform 0.3s ease;
+        }
+    </style>
+</head>
+<body class="bg-slate-100 text-slate-800">
+
+    <div class="flex flex-col lg:flex-row min-h-screen">
+
+        <!-- Sidebar / Resumo Financeiro -->
+        <aside class="w-full lg:w-1/4 bg-white p-6 border-b lg:border-r border-slate-200">
+            <h1 class="text-2xl font-bold text-blue-600 mb-8">Contas Thiago e Gessika 😊</h1>
+
+            <!-- Filtros -->
+            <div class="mb-8">
+                <h2 class="text-sm font-semibold text-slate-500 uppercase mb-3">Período</h2>
+                <div class="flex gap-4">
+                    <div>
+                        <label for="mes" class="block text-xs font-medium text-slate-600">Mês</label>
+                        <select id="mes" class="mt-1 block w-full pl-3 pr-8 py-2 text-sm border-slate-300 rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500"></select>
+                    </div>
+                    <div>
+                        <label for="ano" class="block text-xs font-medium text-slate-600">Ano</label>
+                        <input type="number" id="ano" class="mt-1 block w-full pl-3 pr-2 py-2 text-sm border-slate-300 rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500">
+                    </div>
+                </div>
+            </div>
+
+            <!-- Resumo Principal -->
+            <div class="space-y-6">
+                <h2 class="text-sm font-semibold text-slate-500 uppercase mb-3">Resumo do Mês</h2>
+                <!-- Saldo Restante -->
+                <div class="bg-slate-50 p-4 rounded-lg border border-slate-200">
+                    <p class="text-sm text-slate-500">Saldo Restante</p>
+                    <p id="sobra" class="text-4xl font-bold">R$ 0,00</p>
+                </div>
+                <!-- Progresso -->
+                <div class="bg-slate-50 p-4 rounded-lg border border-slate-200">
+                    <div class="flex justify-between items-center mb-2">
+                        <p class="text-sm text-slate-500">Progresso de Pagamentos</p>
+                        <p id="progresso-texto" class="text-sm font-semibold text-blue-600">0/0</p>
+                    </div>
+                    <div class="w-full bg-slate-200 rounded-full h-2.5">
+                        <div id="progresso-barra" class="bg-blue-600 h-2.5 rounded-full transition-all duration-500" style="width: 0%"></div>
+                    </div>
+                </div>
+                <!-- Detalhes -->
+                <div class="grid grid-cols-2 gap-4">
+                    <div class="bg-green-50 p-3 rounded-lg border border-green-200">
+                        <p class="text-xs text-green-700">Receitas</p>
+                        <p id="totalRenda" class="text-lg font-semibold text-green-800">R$ 0,00</p>
+                    </div>
+                    <div class="bg-red-50 p-3 rounded-lg border border-red-200">
+                        <p class="text-xs text-red-700">Despesas</p>
+                        <p id="totalContas" class="text-lg font-semibold text-red-800">R$ 0,00</p>
+                    </div>
+                </div>
+            </div>
+            
+             <!-- Edição de Renda -->
+             <div class="mt-8">
+                <h2 class="text-sm font-semibold text-slate-500 uppercase mb-3">Editar Renda</h2>
+                <div class="space-y-2 text-sm">
+                    <div class="flex justify-between items-center">
+                        <label for="salarioThi" class="text-slate-600">Salário Thi</label>
+                        <input type="number" id="salarioThi" class="w-28 p-1 text-right bg-slate-100 border-b border-slate-300 rounded-sm focus:outline-none focus:border-blue-500">
+                    </div>
+                    <div class="flex justify-between items-center">
+                        <label for="valeThi" class="text-slate-600">Vale Thi</label>
+                        <input type="number" id="valeThi" class="w-28 p-1 text-right bg-slate-100 border-b border-slate-300 rounded-sm focus:outline-none focus:border-blue-500">
+                    </div>
+                    <div class="flex justify-between items-center">
+                        <label for="salarioGe" class="text-slate-600">Salário Gé</label>
+                        <input type="number" id="salarioGe" class="w-28 p-1 text-right bg-slate-100 border-b border-slate-300 rounded-sm focus:outline-none focus:border-blue-500">
+                    </div>
+                     <div class="flex justify-between items-center">
+                        <label for="valeGe" class="text-slate-600">Vale Gé</label>
+                        <input type="number" id="valeGe" class="w-28 p-1 text-right bg-slate-100 border-b border-slate-300 rounded-sm focus:outline-none focus:border-blue-500">
+                    </div>
+                </div>
+            </div>
+        </aside>
+
+        <!-- Conteúdo Principal -->
+        <main class="w-full lg:w-3/4 p-6">
+            <!-- Formulário para Adicionar Nova Conta -->
+            <div class="bg-white p-4 rounded-lg mb-8 shadow-sm border border-slate-200">
+                <h2 class="text-lg font-semibold text-slate-800 mb-3">Adicionar Nova Conta</h2>
+                <div class="grid grid-cols-1 md:grid-cols-5 gap-4 items-end">
+                    <div class="col-span-1 md:col-span-2">
+                        <label for="novaConta" class="block text-sm font-medium text-slate-700">Nome da Conta</label>
+                        <input type="text" id="novaConta" placeholder="Ex: Conta de Luz" class="mt-1 p-2 border border-slate-300 rounded-md w-full">
+                    </div>
+                    <div>
+                        <label for="novoValor" class="block text-sm font-medium text-slate-700">Valor (R$)</label>
+                        <input type="number" id="novoValor" placeholder="150.50" class="mt-1 p-2 border border-slate-300 rounded-md w-full">
+                    </div>
+                    <div>
+                        <label for="novoVenc" class="block text-sm font-medium text-slate-700">Vencimento</label>
+                        <input type="text" id="novoVenc" placeholder="Ex: 21" class="mt-1 p-2 border border-slate-300 rounded-md w-full">
+                    </div>
+                    <div>
+                        <label for="novaData" class="block text-sm font-medium text-slate-700">Data Pag.</label>
+                        <input type="date" id="novaData" class="mt-1 p-2 border border-slate-300 rounded-md w-full">
+                    </div>
+                    <button id="addContaBtn" class="bg-blue-600 text-white font-bold py-2 px-4 rounded-md hover:bg-blue-700 transition-all h-10 shadow hover:shadow-md">Adicionar</button>
+                </div>
+            </div>
+
+            <!-- Tabela de Contas -->
+            <div class="bg-white rounded-lg shadow-sm border border-slate-200 overflow-hidden mb-8">
+                 <table class="min-w-full">
+                    <thead class="bg-slate-50 border-b border-slate-200">
+                        <tr>
+                            <th class="px-6 py-3 text-left text-xs font-semibold text-slate-500 uppercase tracking-wider">Conta</th>
+                            <th class="px-6 py-3 text-left text-xs font-semibold text-slate-500 uppercase tracking-wider">Valor</th>
+                            <th class="px-6 py-3 text-left text-xs font-semibold text-slate-500 uppercase tracking-wider">Venc.</th>
+                            <th class="px-6 py-3 text-left text-xs font-semibold text-slate-500 uppercase tracking-wider">Data Pag.</th>
+                            <th class="px-6 py-3 text-center text-xs font-semibold text-slate-500 uppercase tracking-wider">Status</th>
+                            <th class="px-6 py-3 text-center text-xs font-semibold text-slate-500 uppercase tracking-wider">Ação</th>
+                        </tr>
+                    </thead>
+                    <tbody id="tabelaContas" class="divide-y divide-slate-200">
+                        <!-- Linhas da tabela -->
+                    </tbody>
+                </table>
+            </div>
+
+            <!-- Seção do Gráfico -->
+            <div class="bg-white p-4 rounded-lg shadow-sm border border-slate-200" style="height: 400px;">
+                <h2 class="text-lg font-semibold text-slate-800 mb-3">Histórico de Despesas do Ano</h2>
+                <canvas id="graficoContas"></canvas>
+            </div>
+        </main>
+    </div>
+
+    <!-- Modal de Confirmação -->
+    <div id="confirmModal" class="modal-backdrop fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center p-4 hidden opacity-0">
+        <div class="modal-content bg-white rounded-lg shadow-xl p-6 w-full max-w-sm transform scale-95">
+            <h3 class="text-lg font-bold text-slate-800">Confirmar Exclusão</h3>
+            <p id="confirmModalText" class="text-slate-600 my-4">Tem certeza?</p>
+            <div class="flex justify-end gap-4">
+                <button id="cancelDelete" class="px-4 py-2 bg-slate-200 text-slate-800 rounded-md hover:bg-slate-300 transition">Cancelar</button>
+                <button id="confirmDelete" class="px-4 py-2 bg-red-600 text-white rounded-md hover:bg-red-700 transition">Excluir</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // --- ESTADO DA APLICAÇÃO ---
+        let contas = [];
+        let meuGrafico;
+
+        // --- REFERÊNCIAS AOS ELEMENTOS DO HTML ---
+        const tabelaContasBody = document.getElementById('tabelaContas');
+        const addContaBtn = document.getElementById('addContaBtn');
+        const salarioThiInput = document.getElementById('salarioThi');
+        const valeThiInput = document.getElementById('valeThi');
+        const salarioGeInput = document.getElementById('salarioGe');
+        const valeGeInput = document.getElementById('valeGe');
+        const anoInput = document.getElementById('ano');
+        const mesInput = document.getElementById('mes');
+        const confirmModal = document.getElementById('confirmModal');
+        const confirmModalText = document.getElementById('confirmModalText');
+        const cancelDeleteBtn = document.getElementById('cancelDelete');
+        const confirmDeleteBtn = document.getElementById('confirmDelete');
+
+        // --- FUNÇÕES AUXILIARES ---
+        const formatarMoeda = (valor) => (valor || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+        const hojeISO = () => new Date().toISOString().split('T')[0];
+
+        // --- FUNÇÕES DE PERSISTÊNCIA DE DADOS ---
+        function salvarDados() {
+            const dadosParaSalvar = {
+                contas: contas,
+                renda: {
+                    salarioThi: salarioThiInput.value,
+                    valeThi: valeThiInput.value,
+                    salarioGe: salarioGeInput.value,
+                    valeGe: valeGeInput.value
+                }
+            };
+            localStorage.setItem('planilhaFinanceira', JSON.stringify(dadosParaSalvar));
+        }
+
+        function carregarDados() {
+            const dadosSalvos = localStorage.getItem('planilhaFinanceira');
+            if (dadosSalvos) {
+                const dadosParseados = JSON.parse(dadosSalvos);
+                contas = dadosParseados.contas || [];
+                
+                salarioThiInput.value = dadosParseados.renda.salarioThi || "2103.00";
+                valeThiInput.value = dadosParseados.renda.valeThi || "0";
+                salarioGeInput.value = dadosParseados.renda.salarioGe || "1547.74";
+                valeGeInput.value = dadosParseados.renda.valeGe || "0";
+            } else {
+                // Dados de exemplo
+                contas = [
+                    { id: 1, nome: 'Pós amor', valor: 75.00, venc: '4', data: '2025-06-04', pago: true },
+                    { id: 2, nome: 'Empréstimo Brad', valor: 100.57, venc: '01/03', data: '2025-06-17', pago: true },
+                    { id: 3, nome: 'condominio GÉ', valor: 414.11, venc: '10', data: '2025-06-10', pago: true },
+                    { id: 4, nome: 'Contabilizei Gé', valor: 79.00, venc: '15', data: '2025-06-15', pago: true },
+                    { id: 5, nome: 'Gás GE', valor: 146.62, venc: '15', data: '2025-06-15', pago: true },
+                    { id: 6, nome: 'Combustível', valor: 200.00, venc: '15', data: '2025-06-15', pago: true },
+                    { id: 7, nome: 'Carro', valor: 1211.80, venc: '21', data: '2025-06-21', pago: true },
+                    { id: 8, nome: 'Vivo celular', valor: 180.56, venc: '21', data: '2025-06-21', pago: true },
+                    { id: 9, nome: 'Empréstimo Brad', valor: 166.63, venc: '04/06', data: '2025-06-04', pago: true },
+                    { id: 10, nome: 'ASPP', valor: 59.00, venc: '31', data: '2025-06-15', pago: true },
+                    { id: 11, nome: 'Oi', valor: 135.69, venc: '31', data: '2025-06-28', pago: true },
+                    { id: 12, nome: 'Acordo Pernamb.', valor: 80.00, venc: '1', data: '2025-06-01', pago: true },
+                    { id: 13, nome: 'Luz GE', valor: 258.69, venc: '2', data: '2025-06-02', pago: true },
+                    { id: 14, nome: 'Hunika', valor: 955.21, venc: '5', data: '2025-06-05', pago: true },
+                    { id: 15, nome: 'Shopee', valor: 212.75, venc: '6', data: '2025-06-06', pago: true },
+                    { id: 16, nome: 'Pós amor', valor: 75.00, venc: '4', data: '2025-07-25', pago: true },
+                    { id: 17, nome: 'Empréstimo Brad', valor: 100.57, venc: '02/03', data: '2025-07-17', pago: true },
+                    { id: 18, nome: 'Empréstimo Brad', valor: 51.94, venc: '04/04', data: '2025-07-17', pago: true },
+                    { id: 19, nome: 'Condominio GÉ', valor: 414.11, venc: '10', data: '2025-07-10', pago: true },
+                    { id: 20, nome: 'Contabilizei Gé', valor: 79.00, venc: '15', data: '2025-07-15', pago: true },
+                    { id: 21, nome: 'Gás GÉ', valor: 146.62, venc: '15', data: '2025-07-15', pago: true },
+                    { id: 22, nome: 'Carro', valor: 1211.80, venc: '21', data: '2025-07-21', pago: true },
+                    { id: 23, nome: 'Vivo celular', valor: 180.56, venc: '21', data: '2025-07-21', pago: true },
+                    { id: 24, nome: 'Empréstimo Brad', valor: 166.63, venc: '05/06', data: '2025-07-01', pago: true },
+                    { id: 25, nome: 'Empréstimo Brad', valor: 128.71, venc: '03/04', data: '2025-07-02', pago: true },
+                    { id: 26, nome: 'Empréstimo Brad', valor: 45.72, venc: '01/02', data: '2025-07-04', pago: true },
+                    { id: 27, nome: 'Empréstimo Brad', valor: 31.29, venc: '04/05', data: '2025-07-02', pago: true },
+                    { id: 28, nome: 'ASPP', valor: 59.00, venc: '31', data: '2025-07-15', pago: true },
+                    { id: 29, nome: 'Oi', valor: 135.69, venc: '31', data: '2025-07-28', pago: true },
+                    { id: 30, nome: 'Luz GE', valor: 258.69, venc: '2', data: '2025-07-02', pago: true },
+                    { id: 31, nome: 'Hunika', valor: 955.21, venc: '5', data: '2025-07-05', pago: true },
+                    { id: 32, nome: 'Shopee', valor: 212.75, venc: '6', data: '2025-07-06', pago: true },
+                    { id: 33, nome: 'Pós amor', valor: 75.00, venc: '4', data: '2025-08-25', pago: false },
+                    { id: 34, nome: 'Empréstimo Brad', valor: 100.57, venc: '03/03', data: '2025-08-17', pago: false },
+                    { id: 35, nome: 'Empréstimo Brad', valor: 123.70, venc: '01/03', data: '2025-08-18', pago: false },
+                    { id: 36, nome: 'Empréstimo Brad', valor: 97.53, venc: '01/03', data: '2025-08-18', pago: false },
+                    { id: 37, nome: 'Condominio GÉ', valor: 414.11, venc: '10', data: '2025-08-10', pago: true },
+                    { id: 38, nome: 'Contabilizei Gé', valor: 79.00, venc: '15', data: '2025-08-15', pago: false },
+                    { id: 39, nome: 'Gás GÉ', valor: 146.62, venc: '15', data: '2025-08-15', pago: false },
+                    { id: 40, nome: 'Carro', valor: 1211.80, venc: '21', data: '2025-08-21', pago: false },
+                    { id: 41, nome: 'Vivo celular', valor: 180.56, venc: '21', data: '2025-08-21', pago: false },
+                    { id: 42, nome: 'Empréstimo Brad', valor: 166.63, venc: '06/06', data: '2025-09-01', pago: false },
+                    { id: 43, nome: 'Empréstimo Brad', valor: 45.72, venc: '02/02', data: '2025-09-04', pago: false },
+                    { id: 44, nome: 'Empréstimo Brad', valor: 128.71, venc: '04/04', data: '2025-09-02', pago: false },
+                    { id: 45, nome: 'Empréstimo Brad', valor: 31.29, venc: '05/05', data: '2025-09-02', pago: false },
+                    { id: 46, nome: 'Empréstimo Brad', valor: 25.32, venc: '01/03', data: '2025-08-29', pago: false },
+                    { id: 47, nome: 'Empréstimo Brad', valor: 26.53, venc: '01/01', data: '2025-08-29', pago: false },
+                    { id: 48, nome: 'Empréstimo Brad', valor: 62.79, venc: '01/04', data: '2025-08-15', pago: false },
+                    { id: 49, nome: 'ASPP', valor: 59.00, venc: '31', data: '2025-08-15', pago: false },
+                    { id: 50, nome: 'Oi', valor: 135.69, venc: '31', data: '2025-08-28', pago: false },
+                    { id: 51, nome: 'Luz GE', valor: 258.69, venc: '2', data: '2025-09-02', pago: false },
+                    { id: 52, nome: 'Hunika', valor: 955.21, venc: '5', data: '2025-09-05', pago: false },
+                    { id: 53, nome: 'Shopee', valor: 212.75, venc: '6', data: '2025-09-06', pago: false }
+                ];
+            }
+        }
+
+        // --- FUNÇÕES PRINCIPAIS ---
+        function getContasFiltradas() {
+            const ano = parseInt(anoInput.value);
+            const mes = parseInt(mesInput.value);
+            if (isNaN(ano)) return [];
+            if (mes === -1) { // Todos os meses
+                 return contas.filter(conta => {
+                    const dataConta = new Date(conta.data + 'T00:00:00');
+                    return dataConta.getFullYear() === ano;
+                });
+            }
+            return contas.filter(conta => {
+                const dataConta = new Date(conta.data + 'T00:00:00');
+                const correspondeAno = dataConta.getFullYear() === ano;
+                const correspondeMes = dataConta.getMonth() === mes;
+                return correspondeAno && correspondeMes;
+            });
+        }
+        
+        function atualizarTela() {
+            const contasFiltradas = getContasFiltradas();
+            renderizarTabela(contasFiltradas);
+            calcularTotais(contasFiltradas);
+            atualizarGrafico();
+        }
+
+        function renderizarTabela(contasParaRenderizar) {
+            tabelaContasBody.innerHTML = '';
+            if (contasParaRenderizar.length === 0) {
+                tabelaContasBody.innerHTML = `<tr><td colspan="6" class="text-center text-slate-500 py-10">Nenhuma conta encontrada para este período.</td></tr>`;
+                return;
+            }
+
+            contasParaRenderizar.forEach(conta => {
+                const tr = document.createElement('tr');
+                tr.dataset.id = conta.id;
+                tr.className = conta.pago ? 'conta-paga' : 'hover:bg-slate-50 transition-colors';
+                
+                const statusHtml = conta.pago 
+                    ? `<span class="status-emoji text-2xl" title="Clique para marcar como pendente">😊</span>`
+                    : `<button class="pay-btn p-1 rounded-full text-green-500 hover:bg-green-100" title="Marcar como pago">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+                            </svg>
+                       </button>`;
+
+                tr.innerHTML = `
+                    <td class="px-6 py-4 whitespace-nowrap editable-text" data-field="nome">${conta.nome}</td>
+                    <td class="px-6 py-4 whitespace-nowrap editable-text" data-field="valor">${formatarMoeda(conta.valor)}</td>
+                    <td class="px-6 py-4 whitespace-nowrap editable-text" data-field="venc">${conta.venc}</td>
+                    <td class="px-6 py-4 whitespace-nowrap">
+                        <input type="date" value="${conta.data}" data-field="data" class="p-1 border border-slate-300 rounded-md w-full bg-transparent">
+                    </td>
+                    <td class="px-6 py-4 whitespace-nowrap text-center">${statusHtml}</td>
+                    <td class="px-6 py-4 whitespace-nowrap text-center">
+                        <button class="remove-btn p-1 rounded-full hover:bg-red-100">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" /></svg>
+                        </button>
+                    </td>
+                `;
+                tabelaContasBody.appendChild(tr);
+            });
+        }
+
+        function calcularTotais(contasFiltradas) {
+            const totalContasMes = contasFiltradas.reduce((acc, conta) => acc + conta.valor, 0);
+            const contasPagas = contasFiltradas.filter(conta => conta.pago);
+            const totalContasPagas = contasPagas.reduce((acc, conta) => acc + conta.valor, 0);
+
+            const salarioThi = parseFloat(salarioThiInput.value) || 0;
+            const valeThi = parseFloat(valeThiInput.value) || 0;
+            const salarioGe = parseFloat(salarioGeInput.value) || 0;
+            const valeGe = parseFloat(valeGeInput.value) || 0;
+            const totalRenda = salarioThi + valeThi + salarioGe + valeGe;
+            
+            const sobra = totalRenda - totalContasPagas;
+            
+            const sobraEl = document.getElementById('sobra');
+            sobraEl.textContent = formatarMoeda(sobra);
+            sobraEl.classList.remove('text-green-600', 'text-red-600', 'text-slate-800');
+            if (sobra > 0) sobraEl.classList.add('text-green-600');
+            else if (sobra < 0) sobraEl.classList.add('text-red-600');
+            else sobraEl.classList.add('text-slate-800');
+
+            document.getElementById('totalContas').textContent = formatarMoeda(totalContasMes);
+            document.getElementById('totalRenda').textContent = formatarMoeda(totalRenda);
+
+            // Atualizar progresso
+            const totalDeContas = contasFiltradas.length;
+            const totalPagas = contasPagas.length;
+            const percentual = totalDeContas > 0 ? (totalPagas / totalDeContas) * 100 : 0;
+            document.getElementById('progresso-barra').style.width = `${percentual}%`;
+            document.getElementById('progresso-texto').textContent = `${totalPagas}/${totalDeContas}`;
+        }
+
+        function atualizarGrafico() {
+            const ctx = document.getElementById('graficoContas').getContext('2d');
+            const anoSelecionado = parseInt(anoInput.value);
+            const despesasMensais = Array(12).fill(0);
+
+            contas
+                .filter(conta => new Date(conta.data + 'T00:00:00').getFullYear() === anoSelecionado)
+                .forEach(conta => {
+                    const mes = new Date(conta.data + 'T00:00:00').getMonth();
+                    despesasMensais[mes] += conta.valor;
+                });
+
+            if (meuGrafico) meuGrafico.destroy();
+
+            meuGrafico = new Chart(ctx, {
+                type: 'bar',
+                plugins: [ChartDataLabels],
+                data: {
+                    labels: ['Jan', 'Fev', 'Mar', 'Abr', 'Mai', 'Jun', 'Jul', 'Ago', 'Set', 'Out', 'Nov', 'Dez'],
+                    datasets: [{
+                        label: `Despesas em ${anoSelecionado}`,
+                        data: despesasMensais,
+                        backgroundColor: '#3b82f6',
+                        borderColor: '#1e3a8a',
+                        borderWidth: 1,
+                        borderRadius: 4,
+                    }]
+                },
+                options: {
+                    animation: false,
+                    scales: { y: { beginAtZero: true, ticks: { callback: (value) => formatarMoeda(value) } } },
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        datalabels: {
+                            anchor: 'end', align: 'top',
+                            formatter: (value) => value > 0 ? formatarMoeda(value) : null,
+                            color: '#475569',
+                            font: { weight: 'bold', size: 10 }
+                        },
+                        legend: { position: 'top' },
+                        tooltip: { callbacks: { label: (context) => formatarMoeda(context.raw) } }
+                    }
+                }
+            });
+        }
+
+        function adicionarConta() {
+            const nome = document.getElementById('novaConta').value.trim();
+            const valor = parseFloat(document.getElementById('novoValor').value) || 0;
+            const venc = document.getElementById('novoVenc').value.trim();
+            const data = document.getElementById('novaData').value;
+
+            if (!nome || !data) {
+                alert('Por favor, preencha pelo menos Nome e Data da conta.');
+                return;
+            }
+
+            contas.push({ id: Date.now(), nome, valor, venc, data, pago: false });
+            salvarDados();
+            atualizarTela();
+            
+            // Limpa os campos
+            document.getElementById('novaConta').value = '';
+            document.getElementById('novoValor').value = '';
+            document.getElementById('novoVenc').value = '';
+            document.getElementById('novaData').value = '';
+        }
+        
+        function tornarCelulaEditavel(td, conta, field) {
+            const valorOriginal = td.textContent;
+            td.textContent = '';
+
+            const input = document.createElement('input');
+            input.type = field === 'valor' ? 'number' : 'text';
+            if(field === 'valor') input.step = '0.01';
+            input.className = 'w-full p-1 bg-slate-100 border-2 border-blue-500 rounded-md outline-none';
+            input.value = (field === 'valor') ? conta[field] : valorOriginal;
+            
+            td.appendChild(input);
+            input.select();
+
+            const salvar = () => {
+                const novoValor = (field === 'valor') ? parseFloat(input.value) || 0 : input.value.trim();
+                conta[field] = novoValor;
+                salvarDados();
+                atualizarTela();
+            };
+
+            input.addEventListener('blur', salvar);
+            input.addEventListener('keydown', (e) => {
+                if (e.key === 'Enter') input.blur();
+                else if (e.key === 'Escape') {
+                    td.innerHTML = valorOriginal;
+                }
+            });
+        }
+        
+        function abrirModalConfirmacao(conta, callback) {
+            confirmModalText.textContent = `Tem certeza que deseja remover a conta "${conta.nome}"?`;
+            confirmModal.classList.remove('hidden');
+            setTimeout(() => {
+                confirmModal.classList.remove('opacity-0');
+                confirmModal.querySelector('.modal-content').classList.remove('scale-95');
+            }, 10);
+
+            confirmDeleteBtn.onclick = () => {
+                callback();
+                fecharModalConfirmacao();
+            };
+        }
+
+        function fecharModalConfirmacao() {
+            confirmModal.classList.add('opacity-0');
+            confirmModal.querySelector('.modal-content').classList.add('scale-95');
+            setTimeout(() => confirmModal.classList.add('hidden'), 300);
+        }
+
+        // --- EVENT LISTENERS ---
+        const handleRendaInput = () => {
+            calcularTotais(getContasFiltradas());
+            salvarDados();
+        };
+
+        addContaBtn.addEventListener('click', adicionarConta);
+        [salarioThiInput, valeThiInput, salarioGeInput, valeGeInput].forEach(input => input.addEventListener('input', handleRendaInput));
+        [anoInput, mesInput].forEach(input => input.addEventListener('change', atualizarTela));
+        cancelDeleteBtn.addEventListener('click', fecharModalConfirmacao);
+        confirmModal.addEventListener('click', (e) => {
+            if (e.target === confirmModal) fecharModalConfirmacao();
+        });
+
+        tabelaContasBody.addEventListener('click', (event) => {
+            const target = event.target.closest('button.remove-btn, td.editable-text, span.status-emoji, button.pay-btn');
+            if (!target) return;
+
+            const tr = target.closest('tr');
+            if (!tr) return;
+            
+            const id = parseInt(tr.dataset.id);
+            const conta = contas.find(c => c.id === id);
+            if (!conta) return;
+
+            if (target.classList.contains('remove-btn')) {
+                abrirModalConfirmacao(conta, () => {
+                    contas = contas.filter(c => c.id !== id);
+                    salvarDados();
+                    atualizarTela();
+                });
+            } else if (target.classList.contains('editable-text')) {
+                if (!target.querySelector('input')) {
+                    tornarCelulaEditavel(target, conta, target.dataset.field);
+                }
+            } else if (target.classList.contains('pay-btn')) {
+                conta.pago = true;
+                // Preenche a data de pagamento com hoje se estiver vazia
+                if (!conta.data) {
+                    conta.data = hojeISO();
+                }
+                salvarDados();
+                atualizarTela();
+            } else if (target.classList.contains('status-emoji')) {
+                conta.pago = false;
+                salvarDados();
+                atualizarTela();
+            }
+        });
+        
+        tabelaContasBody.addEventListener('change', (event) => {
+             const target = event.target;
+             if (target.tagName === 'INPUT' && target.type === 'date') {
+                 const tr = target.closest('tr');
+                 if (!tr) return;
+                 const id = parseInt(tr.dataset.id);
+                 const conta = contas.find(c => c.id === id);
+                 if (conta) {
+                     conta.data = target.value;
+                     salvarDados();
+                     atualizarTela();
+                 }
+             }
+        });
+
+        // --- INICIALIZAÇÃO ---
+        document.addEventListener('DOMContentLoaded', () => {
+            // Popula o seletor de meses
+            const meses = ['Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho', 'Julho', 'Agosto', 'Setembro', 'Outubro', 'Novembro', 'Dezembro'];
+            mesInput.innerHTML = '<option value="-1">Todos</option>';
+            meses.forEach((nome, index) => {
+                mesInput.innerHTML += `<option value="${index}">${nome}</option>`;
+            });
+            
+            carregarDados();
+            const hoje = new Date();
+            mesInput.value = hoje.getMonth();
+            anoInput.value = hoje.getFullYear();
+            atualizarTela();
+        });
+    </script>
+</body>
+</html>
